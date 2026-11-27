@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hopsasa – baza chmieli</title>
+<meta name="theme-color" content="#24481f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hopsasa">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a brewer's field notebook — quick, practical, no fluff
+   IDEA: a hop merchant's spec sheet: name, cone, numbers, aroma wheel
+   PICTURE: the list itself; aroma wheel per hop; overlaid wheels in compare
+   COLOUR and TYPE: hop-bine green field, malt gold accent; Bitter (slab) + Barlow
+   LAYOUT: one column; search bar and thumb menu live at the bottom edge */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5ee,#101a0e);--card:light-dark(#ffffff,#18261a);--ink:light-dark(#17210f,#e8eedf);
+--mute:light-dark(#5b6652,#9fae95);--line:light-dark(#dbe2d0,#2a3d29);--hop:light-dark(#2f6b25,#8fd16f);
+--hopbg:light-dark(#24481f,#0b1409);--gold:#e3a20b;--chip:light-dark(#e9efe0,#223421);--danger:light-dark(#b3261e,#ff8a80);
+--fab:light-dark(#24481f,#3d7d2f);--s1:#2f8a35;--s2:#d98e04;--s3:#7a52d1;--bar:64px;--safe:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Bitter,Georgia,serif;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.top{background:var(--hopbg);color:#eef5e6;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 14px;display:flex;align-items:center;gap:12px}
+.top svg{flex:none}.top h1{font-size:24px;font-weight:800}.top .sub{font-size:13px;color:#b9cfab}
+.active-f{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 0;scrollbar-width:none}
+.active-f:empty{display:none}
+#list{list-style:none;margin:0;padding:12px 12px calc(var(--bar) + var(--safe) + 90px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;display:flex;align-items:stretch;content-visibility:auto;contain-intrinsic-size:auto 112px}
+.card .main{flex:1;text-align:start;background:none;border:0;padding:12px 14px;display:grid;gap:6px}
+.card .nm{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.card h2{font-size:20px;font-weight:700}
+.cc{font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.02em}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--chip);color:var(--hop)}
+.nums{display:flex;gap:14px;font-size:14px;color:var(--mute);flex-wrap:wrap}
+.nums b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.aro{display:grid;grid-template-columns:repeat(9,1fr);gap:3px;height:10px}
+/* each aroma = fixed-length gray tube; full colour fills it from the left by score 0–5 (thermometer) */
+.aro i{position:relative;overflow:hidden;border-radius:3px;background:var(--line)}
+.aro i b{position:absolute;inset-block:0;inset-inline-start:0;border-radius:3px}
+.tags{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.why{font-size:12px;color:var(--gold);font-weight:600}
+/* compare toggle sits on the thumb (menu) side; the menu hides while scrolling down so it never blocks it */
+.cmp{flex:none;width:56px;border:0;background:none;display:grid;place-items:center;color:var(--mute)}
+body.left .card{flex-direction:row-reverse}body.left .cmp{border-inline-end:1px solid var(--line);border-radius:16px 0 0 16px}
+body.right .cmp{border-inline-start:1px solid var(--line);border-radius:0 16px 16px 0}
+.cmp.on{color:#fff;background:var(--hop)}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+/* bottom bar + thumb menu */
+.bar{position:fixed;inset-inline:0;bottom:0;padding:8px 12px calc(8px + var(--safe));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);z-index:20}
+.search{display:flex;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:14px;height:48px;padding-inline:12px;gap:8px}
+.search input{flex:1;border:0;background:none;font:inherit;font-size:17px;color:inherit;height:100%;outline:none}
+.search button[hidden]{display:none}
+.search button{border:0;background:none;width:40px;height:40px;display:grid;place-items:center;color:var(--mute)}
+.fab{position:fixed;bottom:calc(var(--bar) + var(--safe) + 14px);right:12px;display:flex;flex-direction:column;gap:10px;z-index:21;transition:transform .22s ease,opacity .22s}
+.fab.hide{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}body.left .fab.hide{transform:translateX(calc(-100% - 24px))}
+@media (prefers-reduced-motion:reduce){.fab{transition:none}}
+body.left .fab{right:auto;left:12px}
+.fab button{position:relative;width:56px;height:56px;border-radius:18px;border:0;background:var(--fab);color:#eef5e6;display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.fab button.sm{width:56px;height:44px;border-radius:14px;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 4px 12px rgba(0,0,0,.12)}
+/* selected-for-compare strip above the search field; clear button on the menu side */
+.cmpbar{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cmpbar[hidden]{display:none}
+body.left .cmpbar{flex-direction:row-reverse}
+.cmpbar .names{flex:1;height:40px;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;text-align:start;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cmpbar .names b{color:var(--hop)}
+.cmpbar .clr{flex:none;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-size:14px;font-weight:600;color:var(--danger)}
+body.has-cmp{--bar:112px}
+.badge{position:absolute;top:-6px;inset-inline-end:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--gold);color:#1b1400;font-size:13px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.badge:empty{display:none}
+/* sheets */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:30;display:none;flex-direction:column}
+.sheet.open{display:flex;animation:up .18s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.sheet.open{animation:none}}
+.sheet .body{flex:1;overflow-y:auto;padding:16px 16px 24px;overscroll-behavior:contain}
+.sheet .acts{display:flex;gap:10px;padding:10px 12px calc(10px + var(--safe));border-top:1px solid var(--line);background:var(--card)}
+/* last button in each bar (close / show) sits on the menu side */
+body.left .sheet .acts{flex-direction:row-reverse}
+.btn{flex:1;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:600;font-size:16px}
+.btn.pri{background:var(--hop);border-color:var(--hop);color:light-dark(#fff,#0c1a08)}
+.btn.close{flex:0 0 52px}
+.btn.third{flex:0 0 calc((100% - 10px)/3);line-height:1.1}.btn.third small{display:block;font-size:13px;font-weight:500;opacity:.9}
+.sec{margin:22px 0 8px;font-size:18px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:6px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-size:15px;font-weight:500}
+.chip.on{background:var(--hop);border-color:var(--hop);color:light-dark(#fff,#0c1a08)}
+.chip .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:6px}
+.rng{display:flex;align-items:center;gap:8px;margin-top:8px}
+.rng label{font-size:14px;color:var(--mute);width:120px}
+.rng input{width:80px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:16px;padding:0 10px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;height:42px;border:0;background:var(--card);font-weight:600}
+.seg button.on{background:var(--hop);color:light-dark(#fff,#0c1a08)}
+details{border:1px solid var(--line);border-radius:14px;background:var(--card);margin-top:12px}
+summary{padding:14px 16px;font-weight:700;font-family:Bitter,serif;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}summary::after{content:'+';font-size:22px;color:var(--mute)}details[open] summary::after{content:'–'}
+details .in{padding:0 16px 16px}
+/* detail */
+.dh h2{font-size:clamp(30px,8vw,44px);font-weight:800;text-wrap:balance}
+.dh .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;align-items:center}
+.alias{font-size:14px;color:var(--mute);margin-top:6px}
+.src{font-size:12px;font-weight:600;padding:3px 8px;border-radius:8px;border:1px solid var(--line);color:var(--mute)}
+.kv{width:100%;border-collapse:collapse;font-size:15px;table-layout:fixed}
+.kv td{overflow-wrap:anywhere}
+.kv th,.kv td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.kv th{font-weight:600;color:var(--mute);width:38%}
+.kv td.n{font-variant-numeric:tabular-nums;font-weight:600}
+.kv .bs{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.wheel{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center}
+.wheel svg{width:min(100%,340px);height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;justify-content:center;margin-top:4px}
+.legend span{display:flex;align-items:center;gap:5px}.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.txt{white-space:pre-line;font-size:15px}
+.subtab{width:100%;border-collapse:collapse;font-size:14px}.subtab th,.subtab td{padding:6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.subtab th{color:var(--mute);font-weight:600}
+.scroll{overflow-x:auto}
+a{color:var(--hop)}
+.linkchip{text-decoration:none}
+/* compare */
+.ctab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px}
+.ctab th,.ctab td{overflow-wrap:break-word;padding:8px 5px;border-bottom:1px solid var(--line);vertical-align:top;text-align:start}
+.ctab thead th{font-family:Bitter,serif;font-size:16px;position:sticky;top:-16px;background:var(--bg);z-index:1}
+.ctab td.p{color:var(--mute);font-weight:600;font-size:13px}
+.ctab .v{font-variant-numeric:tabular-nums;font-weight:600}
+.rbar{position:relative;height:8px;border-radius:4px;background:var(--line);margin-top:5px}
+.rbar i{position:absolute;top:0;bottom:0;border-radius:4px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
+.rm{display:block;margin-top:6px;font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + var(--safe) + 16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:80vw;text-align:center}
+.toast.show{opacity:1}
+.load{padding:60px 20px;text-align:center;color:var(--mute)}
+@media(min-width:760px){#list{max-width:760px;margin:0 auto}.sheet .body{max-width:820px;margin:0 auto;width:100%}.top{justify-content:center}}
+</style>
+</head>
+<body>
+<header class="top">
+  <svg width="44" height="44" viewBox="0 0 1024 1024" aria-hidden="true" style="border-radius:11px;flex:none"><defs><linearGradient id="hbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d5a26"/><stop offset="1" stop-color="#1a3516"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#hbg)"/><g transform="translate(82 82) scale(.84)"><path d="M149.333333 874.666667c0-149.333333 41.728-189.909333 62.954667-211.477334a195.093333 195.093333 0 0 1 79.978667-48.405333c32.96-9.792 70.250667-15.296 122.624-5.738667 9.578667 52.352 4.096 89.642667-5.738667 122.624a193.834667 193.834667 0 0 1-48.405333 79.978667C339.242667 832.896 298.666667 874.666667 149.333333 874.666667z" fill="#D4E157" /><path d="M128 682.666667c3.498667-53.397333 18.133333-86.826667 35.904-117.184a206.293333 206.293333 0 0 1 67.349333-68.288 203.434667 203.434667 0 0 1 91.029334-30.101334c35.072-2.410667 73.322667 0.32 122.794666 21.226667-3.370667 53.632-17.941333 89.088-35.754666 119.381333a203.413333 203.413333 0 0 1-67.52 68.010667 206.208 206.208 0 0 1-91.178667 29.824C215.552 707.968 177.344 703.338667 128 682.666667z" fill="#D4E157" /><path d="M341.333333 896c-20.672-49.344-25.322667-87.573333-22.912-122.645333a206.144 206.144 0 0 1 29.845334-91.136 203.477333 203.477333 0 0 1 68.010666-67.541334c30.314667-17.834667 65.770667-32.405333 119.381334-35.776 20.885333 49.472 23.616 87.744 21.205333 122.816a204.736 204.736 0 0 1-30.08 91.029334 206.869333 206.869333 0 0 1-68.288 67.349333C428.16 877.824 394.709333 892.501333 341.333333 896z" fill="#D4E157" /><path d="M490.346667 865.813333c-25.429333-47.722667-31.808-86.378667-32.789334-122.346666-0.32-35.754667 7.466667-67.541333 21.141334-96.554667a215.317333 215.317333 0 0 1 61.653333-77.205333c28.608-21.845333 62.677333-41.109333 116.096-51.136 25.664 47.829333 32.085333 86.485333 33.045333 122.496a215.36 215.36 0 0 1-21.418666 96.426666 218.496 218.496 0 0 1-61.866667 77.077334c-28.672 21.824-62.698667 41.045333-115.861333 51.242666zM213.333333 405.333333c12.821333-52.544 38.677333-77.632 61.546667-104.512a203.605333 203.605333 0 0 1 78.442667-55.338666 200.874667 200.874667 0 0 1 95.104-12.885334c35.029333 4.202667 72.298667 14.165333 117.44 44.330667-12.714667 52.778667-33.344 85.397333-56.192 112.234667a200.789333 200.789333 0 0 1-78.570667 55.104 204.373333 204.373333 0 0 1-95.210667 12.586666C300.885333 452.650667 256 448 213.333333 405.333333z" fill="#D4E157" /><path d="M618.666667 810.666667c-29.205333-44.842667-46.272-87.189333-50.24-122.133334a207.189333 207.189333 0 0 1 12.906666-95.082666 203.370667 203.370667 0 0 1 54.741334-78.677334c26.581333-22.954667 58.837333-43.690667 110.954666-56.661333 29.461333 44.885333 39.082667 82.048 43.029334 116.928a203.733333 203.733333 0 0 1-13.184 94.912 206.336 206.336 0 0 1-55.018667 78.613333C695.232 771.541333 670.549333 797.632 618.666667 810.666667z" fill="#D4E157" /><path d="M458.090667 712.448c-22.784-48.64-27.114667-87.04-26.197334-122.496a210.709333 210.709333 0 0 1 26.069334-93.418667 207.530667 207.530667 0 0 1 65.344-71.616c29.589333-19.541333 64.490667-36.074667 118.08-42.304 23.04 48.789333 27.413333 87.168 26.453333 122.624a208.874667 208.874667 0 0 1-26.325333 93.312 210.944 210.944 0 0 1-65.578667 71.466667c-29.653333 19.477333-64.533333 36.117333-117.845333 42.432z" fill="#D4E157" /><path d="M311.530667 565.824c5.994667-53.930667 22.442667-89.130667 41.792-119.018667a208.128 208.128 0 0 1 71.274666-65.898666 205.290667 205.290667 0 0 1 93.504-26.005334c35.584-0.704 74.197333 4.010667 123.264 27.669334-5.824 54.229333-22.208 89.472-41.621333 119.296a205.141333 205.141333 0 0 1-71.466667 65.664 207.701333 207.701333 0 0 1-93.610666 25.706666c-35.584 0.682667-74.154667-3.968-123.136-27.413333z" fill="#D4E157" /><path d="M158.165333 533.632c10.176-53.12 29.44-87.189333 51.306667-115.861333a218.645333 218.645333 0 0 1 77.034667-61.909334 216.085333 216.085333 0 0 1 96.448-21.397333c36.010667 0.938667 74.666667 7.381333 122.496 33.045333-10.026667 53.397333-29.290667 87.509333-51.136 116.096a216.32 216.32 0 0 1-77.205334 61.696 218.453333 218.453333 0 0 1-96.597333 21.098667c-35.989333-0.981333-74.624-7.381333-122.346667-32.768z" fill="#D4E157" /><path d="M456.341333 742.826667c-0.149333-10.474667 0.554667-20.586667 1.749334-30.378667a197.269333 197.269333 0 0 1-55.701334 27.584 245.504 245.504 0 0 1-81.962666 9.877333c-0.938667 4.821333-1.514667 9.898667-2.112 14.912 32.533333 12.010667 75.541333 22.08 95.914666 16.256 0.832-0.298667 1.642667-0.533333 2.453334-0.768 3.626667 25.322667 11.242667 54.890667 27.477333 88.789334 5.333333-2.666667 10.517333-5.44 15.488-8.32 7.530667-4.501333 14.506667-9.301333 21.034667-14.4-18.112-39.296-23.317333-72.426667-24.341334-103.552zM274.069333 703.552a244.842667 244.842667 0 0 1 9.856-81.962667 196.992 196.992 0 0 1 27.605334-55.744c-9.813333 1.258667-19.946667 1.962667-30.4 1.792-31.125333-1.045333-64.277333-6.250667-103.552-24.384a213.013333 213.013333 0 0 0-14.4 21.034667c-2.88 4.949333-5.632 10.218667-8.32 15.488 34.005333 16.277333 63.637333 23.893333 88.789333 27.498667-0.170667 0.554667-0.362667 1.152-0.490667 1.685333-6.528 22.464-1.258667 63.616 12.309334 97.216 6.314667-0.64 12.544-1.472 18.602666-2.624z" fill="#C0CA33" /><path d="M320.576 749.909333a310.186667 310.186667 0 0 1-41.621333-4.928c-2.794667-15.04-4.266667-28.757333-4.906667-41.557333-7.338667 1.493333-14.826667 2.752-22.72 3.349333-20.096 1.237333-44.650667-1.728-68.437333-6.314666-3.733333 10.346667-10.453333 14.677333-17.664 41.941333 30.848 6.144 68.074667 8.234667 88.725333 6.954667 8.149333-0.597333 16-1.877333 23.872-3.264-1.322667 7.637333-2.56 15.338667-3.157333 23.168-1.301333 21.098667 0.234667 58.730667 6.4 89.642666 21.781333-7.381333 30.442667-11.584 42.432-17.834666-4.629333-23.765333-7.552-48.277333-6.272-68.416 0.618667-7.893333 1.856-15.402667 3.349333-22.741334zM611.114667 412.821333c-8.917333 21.269333-20.906667 39.445333-33.621334 56.917334a450.709333 450.709333 0 0 1-42.133333 48.490666 449.066667 449.066667 0 0 1-48.448 42.197334c-17.450667 12.714667-35.648 24.682667-56.96 33.578666 8.853333-21.290667 20.864-39.530667 33.578667-56.981333a440.256 440.256 0 0 1 42.176-48.448 457.685333 457.685333 0 0 1 48.469333-42.133333c17.536-12.714667 35.690667-24.746667 56.938667-33.621334zM346.837333 457.322667c-3.669333-0.192-7.210667-0.085333-10.944-0.448-34.197333-4.096-77.781333-8.896-119.552-48.832-2.517333 2.794667-5.077333 5.461333-7.488 8.490666-6.634667 8.832-13.013333 18.261333-18.944 28.544l5.034667 3.328c54.229333 35.989333 98.666667 45.994667 131.946667 50.325334 5.76-15.445333 12.544-28.970667 19.946666-41.408zM566.293333 687.232c-0.384-3.712-24.981333 13.098667-40.426666 18.986667 4.373333 33.258667 13.034667 67.968 48.874666 122.005333l3.328 5.034667c10.218667-5.994667 19.712-12.330667 28.501334-19.008 3.306667-2.581333 6.250667-5.354667 9.28-8.106667-24.362667-38.314667-39.786667-74.688-45.653334-106.026667a40.213333 40.213333 0 0 1-3.904-12.885333z" fill="#C0CA33" /><path d="M704 490.666667a169.813333 169.813333 0 0 1-33.941333 19.754666c-1.834667 33.877333-10.858667 63.68-25.706667 90.261334a207.786667 207.786667 0 0 1-65.898667 71.274666c-29.866667 19.413333-65.066667 35.84-119.018666 41.813334-0.234667-0.469333-0.384-0.938667-0.618667-1.386667-0.256 0-0.469333 0.085333-0.725333 0.085333-22.101333-47.168-26.773333-84.629333-26.218667-119.210666-18.602667 0.213333-38.08-1.237333-59.434667-5.952l-2.773333-0.64a268.949333 268.949333 0 0 1-14.506667-3.904c-1.578667-0.448-3.157333-0.96-4.757333-1.429334a283.392 283.392 0 0 1-14.016-4.885333c-1.728-0.64-3.413333-1.258667-5.184-1.962667-6.4-2.538667-12.928-5.333333-19.712-8.576 5.994667-53.930667 22.442667-89.130667 41.792-119.018666a208.128 208.128 0 0 1 71.274667-65.898667c25.344-14.122667 53.674667-22.826667 85.525333-25.237333 5.44-13.077333 12.8-25.301333 23.253333-35.754667a253.525333 253.525333 0 0 1-63.573333-1.194667 246.4 246.4 0 0 0-65.941333 24.832c-91.818667 56.853333-144.896 170.410667-125.76 249.408 29.248 29.269333 75.434667 38.698667 112.896 41.642667 3.392 37.888 13.525333 84.778667 42.816 114.069333 72.661333 25.450667 190.997333-35.498667 247.893333-127.296 11.008-19.690667 18.837333-40.618667 24.106667-62.570666A255.232 255.232 0 0 1 704 490.666667z" fill="#C0CA33" /><path d="M431.786667 769.344c0-16.213333 2.346667-31.808 6.634666-46.485333a200.789333 200.789333 0 0 1-37.077333 16.234666c-20.992 6.250667-43.776 10.752-71.061333 10.752-15.488 0-32.426667-1.450667-51.306667-4.864-9.386667-52.138667-3.861333-89.386667 5.909333-122.389333 3.413333-10.730667 7.722667-20.522667 12.458667-29.930667-6.357333 0.789333-12.8 1.344-19.392 1.344-9.194667 0-18.154667-0.853333-26.858667-2.368-2.410667 5.952-4.906667 11.861333-6.890666 18.069334-9.685333 32.64-18.986667 77.568-7.232 142.848l5.248 29.162666 29.184 5.269334c20.650667 3.712 39.893333 5.525333 58.858666 5.525333 28.074667 0 54.528-3.989333 83.221334-12.522667 6.357333-2.026667 12.394667-4.565333 18.453333-7.018666-0.021333-1.216-0.149333-2.410667-0.149333-3.626667z" fill="#C0CA33" /><path d="M789.333333 725.312S688.896 626.602667 704 490.666667c-85.333333 64-192 21.333333-192 21.333333s-42.666667-128 21.333333-192c-135.914667 15.082667-234.666667-85.354667-234.666666-85.354667 150.997333-150.976 345.173333-121.365333 478.634666 12.053334 133.397333 133.418667 163.008 327.616 12.032 478.613333z" fill="#7CB342" /><path d="M792.128 261.568l-29.717333-29.717333C810.666667 170.666667 893.034667 170.645333 896 170.645333v42.005334c-0.448 0-64 0.682667-103.872 48.917333z" fill="#689F38" /><path d="M777.301333 246.698667c-1.173333 44.181333-12.650667 77.994667-27.221333 108.693333-14.762667 30.528-34.197333 56.426667-56.682667 79.189333-22.677333 22.656-48.533333 42.048-79.061333 56.853334-30.72 14.634667-58.026667 19.584-102.336 20.565333 1.002667-44.330667 5.909333-71.637333 20.544-102.314667 14.805333-30.485333 34.218667-56.384 56.853333-79.04 22.762667-22.528 48.661333-41.941333 79.189334-56.704 30.656-14.613333 64.490667-26.090667 108.714666-27.242666zM298.666667 234.645333c30.549333-36.949333 68.117333-56.448 108.714666-75.968 40.853333-19.008 81.152-25.045333 127.317334-29.248 46.037333-4.16 94.869333 0.192 140.544 18.368 45.12 17.877333 87.509333 52.672 102.037333 98.901334-45.674667-14.208-82.794667-11.52-120.362667-12.053334-37.269333-0.490667-358.250667 0-358.250666 0zM789.333333 725.312s0.448-321.002667 0-358.293333c-0.533333-37.546667 2.176-74.666667-12.032-120.32 46.208 14.528 81.002667 56.874667 98.88 102.016 18.218667 45.696 22.570667 94.506667 18.368 140.544-4.202667 46.208-13.909333 94.613333-32.96 135.466666-19.456 40.618667-35.306667 70.016-72.256 100.586667z" fill="#689F38" /></g></svg>
+  <div><h1>Hopsasa</h1><div class="sub" id="count">Wczytywanie bazy…</div></div>
+</header>
+<div class="active-f" id="activeF"></div>
+<ul id="list"><li class="load">Wczytywanie 427 odmian chmielu…</li></ul>
+
+<nav class="fab" aria-label="Menu">
+  <button id="bFilter" aria-label="Filtry"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg><span class="badge" id="fBadge"></span></button>
+  <button id="bCompare" aria-label="Porównaj"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg><span class="badge" id="cBadge"></span></button>
+  <button class="sm" id="bSort" aria-label="Sortowanie"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></button>
+  <button class="sm" id="bTop" aria-label="Do góry"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 14l6-6 6 6"/></svg></button>
+  <button class="sm" id="bSide" aria-label="Przenieś menu na drugą stronę"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h16M16 5l4 4-4 4M20 15H4M8 11l-4 4 4 4"/></svg></button>
+</nav>
+
+<div class="bar"><div class="cmpbar" id="cmpBar" hidden><button class="names" id="cmpNames" aria-label="Otwórz porównanie"></button><button class="clr" id="cmpClr">Wyczyść zaznaczone</button></div><label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4" stroke-linecap="round"/></svg><input id="q" type="search" placeholder="Nazwa, aromat, styl…" autocomplete="off" enterkeyhint="search" aria-label="Szukaj chmielu"><button id="qClear" aria-label="Wyczyść" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></label></div>
+
+<section class="sheet" id="shFilter" aria-label="Filtry"><div class="body" id="fBody"></div>
+  <div class="acts"><button class="btn" id="fClear">Wyczyść filtry</button><button class="btn pri third" id="fShow">Pokaż</button></div></section>
+<section class="sheet" id="shHop" aria-label="Odmiana"><div class="body" id="hBody"></div>
+  <div class="acts"><button class="btn pri" id="hCmp">Dodaj do porównania</button><button class="btn close" id="hClose" aria-label="Zamknij">✕</button></div></section>
+<section class="sheet" id="shCmp" aria-label="Porównanie"><div class="body" id="cBody"></div>
+  <div class="acts"><button class="btn" id="cClear">Wyczyść porównanie</button><button class="btn close" id="cClose" aria-label="Zamknij">✕</button></div></section>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const AR=['Citrus','Tropical Fruit','Stone Fruit','Berry','Floral','Grassy','Herbal','Spice','Resin/Pine'];
+const ARPL=['Cytrusy','Owoce tropikalne','Owoce pestkowe','Jagody','Kwiatowy','Trawiasty','Ziołowy','Przyprawowy','Żywica/sosna'];
+const ARC=['#f2c200','#ff8a1f','#e9785a','#8e3bb8','#e05a9c','#7fbf3f','#2e9e7a','#a0522d','#3c6e47'];
+const SER=['var(--s1)','var(--s2)','var(--s3)'];
+const SRC={beermaverick:'Beer Maverick',hopslist:'Hopslist',hopdatabase:'HopDatabase (GitHub)'};
+const SRCS={beermaverick:'BM',hopslist:'HL',hopdatabase:'HD'};
+const PURP={Aroma:'Aromatyczny',Bittering:'Goryczkowy',Dual:'Dwufunkcyjny'};
+const PARAMS=[['alpha_acid','Alfa kwasy','%'],['beta_acid','Beta kwasy','%'],['co_humulone','Ko-humulon','% alfa'],['total_oil','Olejki ogółem','ml/100 g'],['myrcene','Mircen','% olejków'],['humulene','Humulen','% olejków'],['caryophyllene','Kariofilen','% olejków'],['farnesene','Farnezen','% olejków']];
+const ALPHA_P=[['low','Niskie <5',0,5],['mid','Średnie 5–10',5,10],['high','Wysokie 10–15',10,15],['vhigh','B. wysokie >15',15,99]];
+const SORTS=[['name','Nazwa A–Z'],['alpha_d','Alfa ↓'],['alpha_a','Alfa ↑'],['oil_d','Olejki ↓']];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’']/g,'');
+const fmt=n=>n==null?'–':(Math.round(n*10)/10).toString().replace('.',',');
+const rng=p=>!p||p.min==null?'–':(p.min===p.max?fmt(p.min):fmt(p.min)+'–'+fmt(p.max));
+const mid=p=>!p||p.min==null?null:(p.min+p.max)/2;
+const store={get(k,d){try{const v=localStorage.getItem('chm_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('chm_'+k,JSON.stringify(v))}catch(e){}}};
+
+let HOPS=[],BYID={},TAGS=[],STYLES=[],COUNTRIES=[];
+const F={purpose:new Set(),alpha:new Set(),aromas:new Set(),aromaMin:2,tags:new Set(),styles:new Set(),countries:new Set(),ranges:{}};
+let Q='',SORT=store.get('sort','name'),CMP=store.get('cmp',[]),SIDE=store.get('side','right');
+document.body.classList.add(SIDE);
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
+
+function prep(h){
+  h._n=norm([h.name,...(h.aliases||[])].join(' | '));
+  h._t=(h.aroma_tags||[]).map(norm);
+  h._s=(h.beer_styles||[]).map(norm);
+  h._sc=h.aroma_profile_scores?AR.map(a=>h.aroma_profile_scores[a]||0):null;
+  return h;
+}
+function topCounts(arr,n){const c=new Map();arr.forEach(x=>c.set(x,(c.get(x)||0)+1));return [...c].sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
+
+function matchQ(h){
+  if(!Q) return {ok:true};
+  const q=norm(Q).trim(); if(!q) return {ok:true};
+  if(h._n.includes(q)) return {ok:true,rank:h._n.startsWith(q)?0:1};
+  const t=h.aroma_tags.find(x=>norm(x).includes(q)); if(t) return {ok:true,rank:2,why:'aromat: '+t};
+  const i=ARPL.findIndex((a,k)=>norm(a).includes(q)||norm(AR[k]).includes(q));
+  if(i>=0&&h._sc&&h._sc[i]>=3) return {ok:true,rank:2,why:'aromat: '+ARPL[i].toLowerCase()};
+  const s=h.beer_styles.find(x=>norm(x).includes(q)); if(s) return {ok:true,rank:3,why:'styl: '+s};
+  return {ok:false};
+}
+function passF(h){
+  if(F.purpose.size&&!F.purpose.has(h.purpose)) return false;
+  if(F.alpha.size){const m=mid(h.alpha_acid);if(m==null)return false;let ok=false;for(const k of F.alpha){const p=ALPHA_P.find(x=>x[0]===k);if(m>=p[2]&&m<p[3])ok=true}if(!ok)return false}
+  if(F.aromas.size){if(!h._sc)return false;for(const a of F.aromas)if(h._sc[AR.indexOf(a)]<F.aromaMin)return false}
+  for(const t of F.tags) if(!h._t.includes(norm(t))) return false;
+  if(F.styles.size&&![...F.styles].some(s=>h._s.includes(norm(s)))) return false;
+  if(F.countries.size&&!F.countries.has(h.country)) return false;
+  for(const [k,[lo,hi]] of Object.entries(F.ranges)){const m=mid(h[k]);if((lo!=null||hi!=null)&&m==null)return false;if(lo!=null&&m<lo)return false;if(hi!=null&&m>hi)return false}
+  return true;
+}
+function fCount(){let n=F.purpose.size+F.alpha.size+F.aromas.size+F.tags.size+F.styles.size+F.countries.size;for(const [lo,hi] of Object.values(F.ranges))if(lo!=null||hi!=null)n++;return n}
+function results(){
+  const out=[];for(const h of HOPS){const m=matchQ(h);if(m.ok&&passF(h))out.push([h,m])}
+  const key={name:(a,b)=>a[0].name.localeCompare(b[0].name),alpha_d:(a,b)=>(mid(b[0].alpha_acid)??-1)-(mid(a[0].alpha_acid)??-1),alpha_a:(a,b)=>(mid(a[0].alpha_acid)??99)-(mid(b[0].alpha_acid)??99),oil_d:(a,b)=>(mid(b[0].total_oil)??-1)-(mid(a[0].total_oil)??-1)}[SORT];
+  out.sort((a,b)=>Q&&(a[1].rank??0)!==(b[1].rank??0)?(a[1].rank??0)-(b[1].rank??0):key(a,b));
+  return out;
+}
+function aroBar(h){return '<div class="aro" aria-hidden="true">'+AR.map((a,i)=>{const v=h._sc?Math.max(0,Math.min(5,h._sc[i])):0;return `<i title="${ARPL[i]}: ${v}/5">${v?`<b style="width:${v/5*100}%;background:${ARC[i]}"></b>`:''}</i>`}).join('')+'</div>'}
+function card(h,m){
+  const on=CMP.includes(h.id);
+  return `<li class="card"><button class="main" data-open="${esc(h.id)}"><span class="nm"><h2>${esc(h.name)}</h2><span class="cc">${esc(h.country_code||'')}</span>${h.purpose?`<span class="pill">${esc(PURP[h.purpose]||h.purpose)}</span>`:''}</span>
+  <span class="nums"><span>α <b>${rng(h.alpha_acid)}%</b></span><span>β <b>${rng(h.beta_acid)}%</b></span><span>olejki <b>${rng(h.total_oil)}</b></span></span>
+  ${aroBar(h)}<span class="tags">${m&&m.why?`<span class="why">${esc(m.why)} · </span>`:''}${esc((h.aroma_tags||[]).slice(0,6).join(' · ')||'brak tagów aromatu')}</span></button>
+  <button class="cmp${on?' on':''}" data-cmp="${esc(h.id)}" aria-label="${on?'Usuń z porównania':'Dodaj do porównania'}" aria-pressed="${on}">${on?'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>':'<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'}</button></li>`;
+}
+function renderList(){
+  const r=results();
+  $('#list').innerHTML=r.length?r.map(([h,m])=>card(h,m)).join(''):'<li class="empty">Brak chmieli dla tych kryteriów.<br>Zmień wyszukiwanie albo wyczyść filtry.</li>';
+  $('#count').textContent=`${r.length} z ${HOPS.length} odmian · ${SORTS.find(s=>s[0]===SORT)[1]}`;
+  const n=fCount();$('#fBadge').textContent=n||'';updCmpUI();
+  const af=[...F.purpose].map(p=>PURP[p]).concat([...F.alpha].map(k=>'α '+ALPHA_P.find(x=>x[0]===k)[1].toLowerCase()),[...F.aromas].map(a=>ARPL[AR.indexOf(a)]+' ≥'+F.aromaMin),[...F.tags].map(t=>'#'+t),[...F.styles],[...F.countries]);
+  $('#activeF').innerHTML=af.map(t=>`<span class="pill" style="white-space:nowrap">${esc(t)}</span>`).join('');
+}
+
+/* ---------- radar ---------- */
+function radar(list,size){
+  const S=size||340,c=S/2,R=S/2-78,ang=i=>-Math.PI/2+i*2*Math.PI/9,pt=(i,v)=>[c+Math.cos(ang(i))*R*v/5,c+Math.sin(ang(i))*R*v/5];
+  let g='';for(let k=1;k<=5;k++)g+=`<polygon points="${AR.map((a,i)=>pt(i,k).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="1"/>`;
+  AR.forEach((a,i)=>{const [x,y]=pt(i,5);g+=`<line x1="${c}" y1="${c}" x2="${x}" y2="${y}" stroke="var(--line)"/>`;const [lx,ly]=pt(i,6.3);const words=ARPL[i].split(/[ /]/);g+=`<text x="${lx}" y="${ly-(words.length-1)*7}" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="var(--mute)">${words.map((w,j)=>`<tspan x="${lx}" dy="${j?14:0}">${esc(w)}</tspan>`).join('')}</text>`;});
+  list.forEach((sc,j)=>{if(!sc)return;const col=list.length>1?SER[j]:'var(--hop)';g+=`<polygon points="${sc.map((v,i)=>pt(i,v).join(',')).join(' ')}" fill="${col}" fill-opacity="${list.length>1?.18:.28}" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>`;if(list.length===1)sc.forEach((v,i)=>{if(v){const [x,y]=pt(i,v);g+=`<circle cx="${x}" cy="${y}" r="5" fill="${ARC[i]}" stroke="var(--card)" stroke-width="1.5"/>`}})});
+  return `<svg viewBox="0 0 ${S} ${S}" role="img" aria-label="Profil aromatu">${g}</svg>`;
+}
+
+/* ---------- generic source renderer ---------- */
+const LBL={purpose:'Przeznaczenie',country:'Kraj',international_code:'Kod międzynarodowy',cultivar_id:'ID odmiany / marka',ownership:'Właściciel',origin:'Pochodzenie',flavor_aroma:'Smak i aromat',aroma_profile_scores:'Oceny aromatu (0–5)',aroma_tags:'Tagi aromatu',brewing_values:'Parametry warzelnicze',common_pairings:'Najczęściej łączony z',beer_styles:'Style piwa',substitutes:'Zamienniki',substitutions_notes:'Zamienniki – uwagi i lupulina',description:'Opis',also_known_as:'Inne nazwy',characteristics:'Charakterystyka',alpha_acid:'Alfa kwasy',beta_acid:'Beta kwasy',co_humulone:'Ko-humulon',total_oil:'Olejki ogółem',style_guide:'Style piwa',all_properties:'Wszystkie właściwości',additional_notes:'Dodatkowe informacje',category:'Kategoria',url:'Strona źródłowa',href:'Strona producenta',source:'Producent',notes:'Nuty aromatu',aromas:'Oceny aromatu',additional_properties:'Dodatkowe właściwości',brewing_stats:'Statystyki warzelnicze',product_variants:'Warianty produktu',alpha_from:'Alfa od',alpha_to:'Alfa do',beta_from:'Beta od',beta_to:'Beta do',oil_from:'Olejki od',oil_to:'Olejki do',co_h_from:'Ko-humulon od',co_h_to:'Ko-humulon do',page_title:'Tytuł strony',note:'Uwaga',incomplete:'Niekompletne'};
+const SKIP=new Set(['slug','name','range']);
+const lbl=k=>LBL[k]||k.replace(/_/g,' ').replace(/^./,c=>c.toUpperCase());
+function val(v,k){
+  if(v==null||v===''||(Array.isArray(v)&&!v.length)||(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length)) return null;
+  if(typeof v==='boolean') return v?'tak':'nie';
+  if(typeof v==='number') return `<span class="n">${esc(fmt(v))}</span>`;
+  if(typeof v==='string') return /^https?:\/\//.test(v)?`<a href="${esc(v)}" target="_blank" rel="noopener">${esc(v.replace(/^https?:\/\/(www\.)?/,'').slice(0,48))}</a>`:`<div class="txt">${esc(v)}</div>`;
+  if(Array.isArray(v)){
+    if(v.every(x=>typeof x!=='object')) return esc(v.join(', '));
+    const cols=[...new Set(v.flatMap(o=>Object.keys(o||{})))].filter(c=>c!=='range');
+    return `<div class="scroll"><table class="subtab"><thead><tr>${cols.map(c=>`<th>${esc(lbl(c))}</th>`).join('')}</tr></thead><tbody>${v.map(o=>`<tr>${cols.map(c=>`<td>${o&&o[c]!=null?(typeof o[c]==='object'?esc(JSON.stringify(o[c])):esc(fmt2(o[c]))):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  if('value' in v&&Object.keys(v).every(x=>['value','range','note'].includes(x))) return v.value==null?null:esc(v.value)+(v.note?` <span class="bs">${esc(v.note)}</span>`:'');
+  return kvTable(v);
+}
+const fmt2=x=>typeof x==='number'?fmt(x):x;
+function kvTable(o){const rows=Object.entries(o).filter(([k])=>!SKIP.has(k)).map(([k,v])=>{const h=val(v,k);return h==null?'':`<tr><th>${esc(lbl(k))}</th><td>${h}</td></tr>`}).join('');return rows?`<table class="kv">${rows}</table>`:null}
+
+/* ---------- detail ---------- */
+function renderHop(h){
+  const on=CMP.includes(h.id);
+  const paramRows=PARAMS.map(([k,l,u])=>{const p=h[k];if(!p||p.min==null)return '';const bs=Object.entries(p.by_source||{});const det=bs.length>1?`<span class="bs">${bs.map(([s,r])=>`${SRCS[s]} ${fmt(r[0])}${r[0]!==r[1]?'–'+fmt(r[1]):''}`).join(' · ')}</span>`:'';return `<tr><th>${l}</th><td class="n">${rng(p)} <span style="font-weight:400;color:var(--mute)">${u}</span>${det}</td></tr>`}).join('')+(h.hsi?`<tr><th>Trwałość (HSI)</th><td class="n">${esc(h.hsi)}</td></tr>`:'');
+  const subs=(h.substitutes||[]).map(s=>s.id&&BYID[s.id]?`<button class="chip" data-open="${esc(s.id)}">${esc(s.name)}</button>`:`<span class="chip" style="opacity:.7">${esc(s.name)}</span>`).join('');
+  const srcSec=['beermaverick','hopslist','hopdatabase'].map(s=>{let d=h[s];if(!d)return '';const arr=Array.isArray(d)?d:[d];const body=arr.map((x,i)=>(arr.length>1?`<h3 style="margin:14px 0 6px;font-size:16px">${esc(x.name)}</h3>`:'')+(kvTable(x)||'<p>Brak danych.</p>')).join('');return `<details><summary>${SRC[s]}</summary><div class="in">${body}</div></details>`}).join('');
+  $('#hBody').innerHTML=`<div class="dh"><h2>${esc(h.name)}</h2>${h.aliases&&h.aliases.length?`<div class="alias">Też: ${esc(h.aliases.join(', '))}</div>`:''}
+   <div class="meta">${h.country?`<span class="pill">${esc(h.country)}</span>`:''}${h.purpose?`<span class="pill">${esc(PURP[h.purpose]||h.purpose)}</span>`:''}${h.sources.map(s=>`<span class="src">${SRC[s]}</span>`).join('')}</div></div>
+   ${h.incomplete?'<p style="color:var(--danger)">Strona tej odmiany w źródle była pusta – dane mogą być niepełne.</p>':''}
+   <h3 class="sec">Parametry</h3>${paramRows?`<table class="kv">${paramRows}</table>`:'<p>Brak parametrów.</p>'}
+   <h3 class="sec">Aromat</h3>${h._sc?`<div class="wheel">${radar([h._sc])}</div><p style="font-size:12px;color:var(--mute);text-align:center;margin:0">Oceny 0–5 · źródło: ${SRC[h.aroma_profile_source]||''}</p>`:''}
+   ${h.aroma_tags.length?`<div class="chips" style="margin-top:10px">${h.aroma_tags.map(t=>`<button class="chip" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`:'<p>Brak tagów aromatu.</p>'}
+   ${h.aroma_characteristics?`<p class="txt" style="margin-top:10px"><b>Hopslist:</b> ${esc(h.aroma_characteristics)}</p>`:''}
+   ${h.beer_styles.length?`<h3 class="sec">Style piwa</h3><div class="chips">${h.beer_styles.map(s=>`<button class="chip" data-style="${esc(s)}">${esc(s)}</button>`).join('')}</div>`:''}
+   ${subs?`<h3 class="sec">Zamienniki</h3><div class="chips">${subs}</div>`:''}
+   <h3 class="sec">Dane ze źródeł</h3>${srcSec}`;
+  $('#hBody').scrollTop=0;
+  const b=$('#hCmp');b.textContent=on?'Usuń z porównania':'Dodaj do porównania';b.dataset.id=h.id;b.classList.toggle('pri',!on);
+}
+
+/* ---------- compare ---------- */
+function renderCompare(){
+  const L=CMP.map(id=>BYID[id]).filter(Boolean);
+  if(!L.length){$('#cBody').innerHTML='<div class="empty"><h3 style="font-size:22px;margin-bottom:8px">Porównanie jest puste</h3>Dotknij <b>+</b> przy 2–3 chmielach na liście, a potem otwórz porównanie.</div>';return}
+  const head=`<thead><tr><th style="width:26%"></th>${L.map((h,j)=>`<th><span class="sw" style="background:${SER[j]}"></span>${esc(h.name)}<button class="rm" data-rm="${esc(h.id)}">Usuń</button></th>`).join('')}</tr></thead>`;
+  const row=(l,f)=>`<tr><td class="p">${l}</td>${L.map((h,j)=>`<td>${f(h,j)}</td>`).join('')}</tr>`;
+  let rows=row('Kraj',h=>esc(h.country||'–'))+row('Przezna&shy;czenie',h=>({Aroma:'Aroma&shy;tyczny',Bittering:'Gorycz&shy;kowy',Dual:'Dwu&shy;funkcyjny'}[h.purpose]||esc(h.purpose||'–')));
+  for(const [k,l,u] of PARAMS){
+    const vals=L.map(h=>h[k]);if(vals.every(p=>!p||p.min==null))continue;
+    const mx=Math.max(...vals.map(p=>p&&p.max!=null?p.max:0))||1;
+    rows+=row(`${l}<br><span style="font-weight:400">${u}</span>`,(h,j)=>{const p=h[k];if(!p||p.min==null)return '–';const lo=p.min/mx*100,w=Math.max((p.max-p.min)/mx*100,3);return `<span class="v">${rng(p)}</span><div class="rbar"><i style="left:${lo}%;width:${w}%;background:${SER[j]}"></i></div>`});
+  }
+  if(L.some(h=>h.hsi)) rows+=row('HSI',h=>esc(h.hsi||'–'));
+  const anySc=L.some(h=>h._sc);
+  rows+=row('Tagi aromatu',h=>{const t=h.aroma_tags||[];return esc(t.slice(0,8).join(', ')||'–')+(t.length>8?` <span style="color:var(--mute)">+${t.length-8}</span>`:'')})+row('Style piwa',h=>{const t=h.beer_styles||[];return esc(t.slice(0,8).join(', ')||'–')+(t.length>8?` <span style="color:var(--mute)">+${t.length-8}</span>`:'')});
+  $('#cBody').innerHTML=`<h2 style="font-size:28px;margin-bottom:12px">Porównanie</h2>${anySc?`<div class="wheel">${radar(L.map(h=>h._sc))}</div><div class="legend">${L.map((h,j)=>`<span><i style="background:${SER[j]}"></i>${esc(h.name)}${h._sc?'':' (brak ocen)'}</span>`).join('')}</div>`:''}<table class="ctab" style="margin-top:14px">${head}<tbody>${rows}</tbody></table>`;
+}
+function updCmpUI(){
+  $('#cBadge').textContent=CMP.length||'';
+  const on=CMP.length>0;$('#cmpBar').hidden=!on;document.body.classList.toggle('has-cmp',on);
+  if(on)$('#cmpNames').innerHTML=`<b>${CMP.length}/3</b> · `+esc(CMP.map(id=>BYID[id]?BYID[id].name:id).join(', '));
+}
+function toggleCmp(id){
+  const i=CMP.indexOf(id);
+  if(i>=0)CMP.splice(i,1);else{if(CMP.length>=3){toast('Możesz porównać maksymalnie 3 chmiele');return}CMP.push(id);toast(`Dodano do porównania (${CMP.length}/3)`)}
+  store.set('cmp',CMP);
+}
+
+/* ---------- filters ---------- */
+function chipsHTML(items,set,attr,lab){return items.map(x=>`<button class="chip${set.has(x)?' on':''}" data-f="${attr}" data-v="${esc(x)}">${lab?lab(x):esc(x)}</button>`).join('')}
+function renderFilters(){
+  const nres=results().length;
+  showLbl(nres);
+  const rangeRow=(k,l)=>{const r=F.ranges[k]||[null,null];return `<div class="rng"><label>${l}</label><input inputmode="decimal" type="number" step="0.1" placeholder="od" data-r="${k}" data-i="0" value="${r[0]??''}"><input inputmode="decimal" type="number" step="0.1" placeholder="do" data-r="${k}" data-i="1" value="${r[1]??''}"></div>`};
+  $('#fBody').innerHTML=`<h2 style="font-size:28px">Filtry</h2>
+  <h3 class="sec">Przeznaczenie</h3><div class="chips">${chipsHTML(['Aroma','Bittering','Dual'],F.purpose,'purpose',p=>PURP[p])}</div>
+  <h3 class="sec">Goryczka (alfa kwasy)</h3><div class="chips">${chipsHTML(ALPHA_P.map(x=>x[0]),F.alpha,'alpha',k=>ALPHA_P.find(x=>x[0]===k)[1]+'%')}</div>
+  <h3 class="sec">Aromat</h3><div class="chips">${chipsHTML(AR,F.aromas,'aromas',a=>`<span class="dot" style="background:${ARC[AR.indexOf(a)]}"></span>${ARPL[AR.indexOf(a)]}`)}</div>
+  <div class="rng" style="margin-top:12px"><label>Minimalna ocena</label><div class="seg" style="flex:1">${[1,2,3,4,5].map(n=>`<button data-amin="${n}" class="${F.aromaMin===n?'on':''}">${n}</button>`).join('')}</div></div>
+  <h3 class="sec">Tagi aromatu</h3><div class="chips">${chipsHTML([...new Set([...F.tags,...TAGS])],F.tags,'tags',t=>'#'+esc(t))}</div>
+  <h3 class="sec">Styl piwa</h3><div class="chips">${chipsHTML([...new Set([...F.styles,...STYLES])],F.styles,'styles')}</div>
+  <h3 class="sec">Kraj</h3><div class="chips">${chipsHTML(COUNTRIES,F.countries,'countries')}</div>
+  <h3 class="sec">Zakresy (średnia odmiany)</h3>${rangeRow('alpha_acid','Alfa %')}${rangeRow('beta_acid','Beta %')}${rangeRow('co_humulone','Ko-humulon %')}${rangeRow('total_oil','Olejki ml/100 g')}${rangeRow('myrcene','Mircen %')}
+  <h3 class="sec">Sortowanie</h3><div class="chips">${SORTS.map(([k,l])=>`<button class="chip${SORT===k?' on':''}" data-sort="${k}">${l}</button>`).join('')}</div>`;
+}
+function showLbl(n){$('#fShow').innerHTML=`Pokaż<small>${n} ${n===1?'chmiel':'chmieli'}</small>`}
+function updShow(){showLbl(results().length)}
+
+/* ---------- routing (#hop-id, #compare, #filters) ---------- */
+function route(){
+  const h=location.hash.slice(1);
+  ['#shFilter','#shHop','#shCmp'].forEach(s=>$(s).classList.remove('open'));
+  if(h.startsWith('hop-')&&BYID[h.slice(4)]){renderHop(BYID[h.slice(4)]);$('#shHop').classList.add('open')}
+  else if(h==='compare'){renderCompare();$('#shCmp').classList.add('open')}
+  else if(h==='filters'){renderFilters();$('#shFilter').classList.add('open')}
+  else renderList();
+  document.body.style.overflow=h?'hidden':'';
+}
+let NAV=0;
+const go=h=>{if(location.hash.slice(1)===h)route();else{NAV++;location.hash=h}};
+const back=()=>{if(NAV>0){NAV--;history.back()}else location.hash='';};
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-open]');if(!t)return;
+  const d=t.dataset;
+  if(d.open){go('hop-'+d.open);return}
+  if(d.cmp){toggleCmp(d.cmp);renderList();return}
+  if(d.rm){toggleCmp(d.rm);renderCompare();updCmpUI();return}
+  if(d.tag){F.tags.add(d.tag);NAV=0;location.hash='';toast('Filtr: #'+d.tag);return}
+  if(d.style){F.styles.clear();F.styles.add(d.style);NAV=0;location.hash='';toast('Filtr: '+d.style);return}
+  if(d.f){const s=F[d.f];s.has(d.v)?s.delete(d.v):s.add(d.v);t.classList.toggle('on');updShow();return}
+  if(d.amin){F.aromaMin=+d.amin;t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));updShow();return}
+  if(d.sort){SORT=d.sort;store.set('sort',SORT);t.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===t));updShow();return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.r){const k=t.dataset.r,r=F.ranges[k]||[null,null];const v=t.value.replace(',','.');r[+t.dataset.i]=v===''||isNaN(+v)?null:+v;F.ranges[k]=r;updShow()}});
+let qt;$('#q').addEventListener('input',e=>{Q=e.target.value;$('#qClear').hidden=!Q;clearTimeout(qt);qt=setTimeout(renderList,90)});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('#qClear').addEventListener('click',e=>{e.preventDefault();Q='';$('#q').value='';$('#qClear').hidden=true;renderList()});
+$('#bFilter').addEventListener('click',()=>go('filters'));
+$('#bCompare').addEventListener('click',()=>{if(!CMP.length){toast('Dotknij + przy chmielu, aby dodać go do porównania');return}go('compare')});
+$('#bTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+$('#bSort').addEventListener('click',()=>{const i=SORTS.findIndex(s=>s[0]===SORT);SORT=SORTS[(i+1)%SORTS.length][0];store.set('sort',SORT);renderList();toast('Sortowanie: '+SORTS.find(s=>s[0]===SORT)[1])});
+$('#bSide').addEventListener('click',()=>{document.body.classList.remove(SIDE);SIDE=SIDE==='right'?'left':'right';document.body.classList.add(SIDE);store.set('side',SIDE);toast(SIDE==='left'?'Menu po lewej':'Menu po prawej')});
+$('#fShow').addEventListener('click',back);
+$('#fClear').addEventListener('click',()=>{['purpose','alpha','aromas','tags','styles','countries'].forEach(k=>F[k].clear());F.ranges={};F.aromaMin=2;renderFilters()});
+$('#hClose').addEventListener('click',back);
+$('#hCmp').addEventListener('click',e=>{toggleCmp(e.target.dataset.id);renderHop(BYID[e.target.dataset.id]);updCmpUI()});
+$('#cClose').addEventListener('click',back);
+$('#cClear').addEventListener('click',()=>{CMP=[];store.set('cmp',CMP);renderCompare();updCmpUI()});
+$('#cmpClr').addEventListener('click',()=>{CMP=[];store.set('cmp',CMP);renderList();toast('Wyczyszczono zaznaczone')});
+$('#cmpNames').addEventListener('click',()=>go('compare'));
+window.addEventListener('hashchange',route);
+let lastY=0;window.addEventListener('scroll',()=>{const y=window.scrollY,fab=$('.fab');if(y<40||y<lastY-6)fab.classList.remove('hide');else if(y>lastY+6)fab.classList.add('hide');lastY=y},{passive:true});
+
+/* ---------- load ---------- */
+fetch('hops.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(data=>{
+  HOPS=data.map(prep);HOPS.forEach(h=>BYID[h.id]=h);
+  CMP=CMP.filter(id=>BYID[id]);
+  TAGS=topCounts(HOPS.flatMap(h=>h.aroma_tags),40);
+  STYLES=topCounts(HOPS.flatMap(h=>h.beer_styles),36);
+  COUNTRIES=topCounts(HOPS.map(h=>h.country).filter(Boolean),30);
+  route();if(location.hash&&location.hash!=='#')renderList();
+}).catch(err=>{$('#list').innerHTML=`<li class="empty">Nie udało się wczytać bazy chmieli (${esc(err.message)}).<br>Aplikację trzeba otworzyć przez serwer www (https lub localhost), nie bezpośrednio z pliku.</li>`});
+
+if('serviceWorker' in navigator&&window.top===window.self){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
