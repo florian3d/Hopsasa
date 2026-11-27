@@ -139,6 +139,20 @@ a{color:var(--hop)}
 .rbar i{position:absolute;top:0;bottom:0;border-radius:4px}
 .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px}
 .rm{display:block;margin-top:6px;font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:4px 8px}
+/* legend modal: tap anywhere to close */
+.modal{position:fixed;inset:0;z-index:40;background:rgba(8,16,6,.55);display:none;align-items:flex-end;justify-content:center;padding:12px 12px calc(12px + var(--safe))}
+.modal.open{display:flex;animation:fade .15s ease-out}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.modal.open{animation:none}}
+.mpanel{background:var(--card);border-radius:20px;padding:18px 16px 14px;width:100%;max-width:480px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.mpanel h2{font-size:22px;margin-bottom:12px}
+.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.lgrid div{font-size:14px;font-weight:600;line-height:1.2}
+.lgrid i{display:block;height:10px;border-radius:3px;margin-bottom:5px}
+.lnote{font-size:14px;color:var(--mute);margin:14px 0 4px}
+.lex{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin-top:6px}
+.lex .aro{width:120px;flex:none;grid-template-columns:1fr;grid-auto-rows:9px}
+.lclose{margin-top:12px;font-size:13px;color:var(--mute);text-align:center}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar) + var(--safe) + 16px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;max-width:80vw;text-align:center}
 .toast.show{opacity:1}
 .load{padding:60px 20px;text-align:center;color:var(--mute)}
@@ -156,6 +170,7 @@ a{color:var(--hop)}
 <nav class="fab" aria-label="Menu">
   <button id="bFilter" aria-label="Filtry"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18M6 12h12M10 19h4"/></svg><span class="badge" id="fBadge"></span></button>
   <button id="bCompare" aria-label="Porównaj"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/></svg><span class="badge" id="cBadge"></span></button>
+  <button class="sm" id="bLegend" aria-label="Legenda kolorów aromatu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="5" height="4" rx="1" fill="#f2c200" stroke="none"/><rect x="10" y="4" width="5" height="4" rx="1" fill="#ff8a1f" stroke="none"/><rect x="17" y="4" width="4" height="4" rx="1" fill="#e9785a" stroke="none"/><rect x="3" y="10" width="5" height="4" rx="1" fill="#8e3bb8" stroke="none"/><rect x="10" y="10" width="5" height="4" rx="1" fill="#e05a9c" stroke="none"/><rect x="17" y="10" width="4" height="4" rx="1" fill="#7fbf3f" stroke="none"/><rect x="3" y="16" width="5" height="4" rx="1" fill="#2e9e7a" stroke="none"/><rect x="10" y="16" width="5" height="4" rx="1" fill="#a0522d" stroke="none"/><rect x="17" y="16" width="4" height="4" rx="1" fill="#3c6e47" stroke="none"/></svg></button>
   <button class="sm" id="bSort" aria-label="Sortowanie"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4"/></svg></button>
   <button class="sm" id="bTop" aria-label="Do góry"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 14l6-6 6 6"/></svg></button>
   <button class="sm" id="bSide" aria-label="Przenieś menu na drugą stronę"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9h16M16 5l4 4-4 4M20 15H4M8 11l-4 4 4 4"/></svg></button>
@@ -169,6 +184,7 @@ a{color:var(--hop)}
   <div class="acts"><button class="btn pri" id="hCmp">Dodaj do porównania</button><button class="btn close" id="hClose" aria-label="Zamknij">✕</button></div></section>
 <section class="sheet" id="shCmp" aria-label="Porównanie"><div class="body" id="cBody"></div>
   <div class="acts"><button class="btn" id="cClear">Wyczyść porównanie</button><button class="btn close" id="cClose" aria-label="Zamknij">✕</button></div></section>
+<div class="modal" id="mLegend" role="dialog" aria-modal="true" aria-label="Legenda aromatu"><div class="mpanel" id="lBody"></div></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -348,13 +364,24 @@ function renderFilters(){
 function showLbl(n){$('#fShow').innerHTML=`Pokaż<small>${n} ${n===1?'chmiel':'chmieli'}</small>`}
 function updShow(){showLbl(results().length)}
 
-/* ---------- routing (#hop-id, #compare, #filters) ---------- */
+/* ---------- legend ---------- */
+function renderLegend(){
+  const ex=[5,3,0];
+  $('#lBody').innerHTML=`<h2>Legenda aromatu</h2><div class="lgrid">${AR.map((a,i)=>`<div><i style="background:${ARC[i]}"></i>${ARPL[i]}</div>`).join('')}</div>
+  <p class="lnote">Kreski na karcie mają ten sam układ 3×3. Długość koloru to siła aromatu w skali 0–5, a szary oznacza 0.</p>
+  ${ex.map(v=>`<div class="lex"><div class="aro"><i>${v?`<b style="width:${v/5*100}%;background:${ARC[0]}"></b>`:''}</i></div>${v}/5${v===5?' – bardzo mocny':v===0?' – brak':''}</div>`).join('')}
+  <p class="lnote">Tagi pod kreskami są w tej samej kolejności: od cytrusów do żywicy, a tagi bez kategorii na końcu.</p>
+  <div class="lclose">Dotknij, aby zamknąć</div>`;
+}
+
+/* ---------- routing (#hop-id, #compare, #filters, #legend) ---------- */
 function route(){
   const h=location.hash.slice(1);
-  ['#shFilter','#shHop','#shCmp'].forEach(s=>$(s).classList.remove('open'));
+  ['#shFilter','#shHop','#shCmp','#mLegend'].forEach(s=>$(s).classList.remove('open'));
   if(h.startsWith('hop-')&&BYID[h.slice(4)]){renderHop(BYID[h.slice(4)]);$('#shHop').classList.add('open')}
   else if(h==='compare'){renderCompare();$('#shCmp').classList.add('open')}
   else if(h==='filters'){renderFilters();$('#shFilter').classList.add('open')}
+  else if(h==='legend'){renderLegend();$('#mLegend').classList.add('open')}
   else renderList();
   document.body.style.overflow=h?'hidden':'';
 }
@@ -381,6 +408,9 @@ $('#q').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 $('#qClear').addEventListener('click',e=>{e.preventDefault();Q='';$('#q').value='';$('#qClear').hidden=true;renderList()});
 $('#bFilter').addEventListener('click',()=>go('filters'));
 $('#bCompare').addEventListener('click',()=>{if(!CMP.length){toast('Dotknij + przy chmielu, aby dodać go do porównania');return}go('compare')});
+$('#bLegend').addEventListener('click',()=>go('legend'));
+$('#mLegend').addEventListener('click',back);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&location.hash)back()});
 $('#bTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 $('#bSort').addEventListener('click',()=>{const i=SORTS.findIndex(s=>s[0]===SORT);SORT=SORTS[(i+1)%SORTS.length][0];store.set('sort',SORT);renderList();toast('Sortowanie: '+SORTS.find(s=>s[0]===SORT)[1])});
 $('#bSide').addEventListener('click',()=>{document.body.classList.remove(SIDE);SIDE=SIDE==='right'?'left':'right';document.body.classList.add(SIDE);store.set('side',SIDE);toast(SIDE==='left'?'Menu po lewej':'Menu po prawej')});
